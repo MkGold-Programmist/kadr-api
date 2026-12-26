@@ -46,7 +46,5 @@ DB_PATH = Path(os.getenv("DB_PATH") or (Path("/tmp") if ON_VERCEL else BASE_DIR)
 SECRET_KEY = _secret_key()
 TOKEN_DAYS = 7  # сколько дней живёт вход
 
-CORS_ORIGINS = [o.strip().rstrip("/") for o in os.getenv("CORS_ORIGINS", "").split(",") if o.strip()]
-
 PAGE_SIZE = 8  # в макете «1–8 из 24»
 MAX_IMAGE_MB = 5  # в макете «JPG или PNG, до 5 МБ»
