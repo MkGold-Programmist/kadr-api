@@ -10,6 +10,12 @@ CREATE TABLE users (
     UNIQUE (email)
 );
 
+CREATE TABLE images (
+    name VARCHAR(40) NOT NULL, 
+    data BLOB NOT NULL, 
+    PRIMARY KEY (name)
+);
+
 CREATE TABLE movies (
     id INTEGER NOT NULL, 
     user_id INTEGER NOT NULL, 

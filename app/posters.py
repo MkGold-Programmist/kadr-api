@@ -1,11 +1,9 @@
 """Рисует обложки для готовых фильмов, чтобы карточки в макете не были пустыми.
 
-Обложки абстрактные и лежат в uploads/seed. Свои картинки загружай через POST /upload.
+Рисунок создаётся на лету, файлы на диск не пишутся. Обложки абстрактные. Свои картинки загружай через POST /upload.
 """
 
 import random
-
-from .config import UPLOAD_DIR
 
 PALETTES = {
     "Драма": ("#2A2320", "#E9C9A8", "#FF6B45"),
@@ -15,16 +13,7 @@ PALETTES = {
 }
 
 
-def poster_url(number: int, title: str, category: str) -> str:
-    folder = UPLOAD_DIR / "seed"
-    folder.mkdir(parents=True, exist_ok=True)
-    path = folder / f"movie-{number:02}.svg"
-    if not path.exists():
-        path.write_text(_draw(title, category), encoding="utf-8")
-    return f"/uploads/seed/{path.name}"
-
-
-def _draw(title: str, category: str) -> str:
+def draw(title: str, category: str) -> str:
     rnd = random.Random(title)  # у одного названия всегда одна и та же обложка
     dark, light, accent = PALETTES[category]
     sun_x, sun_y, sun_r = rnd.randint(330, 570), rnd.randint(230, 380), rnd.randint(90, 170)

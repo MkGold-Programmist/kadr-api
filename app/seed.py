@@ -7,11 +7,11 @@
 import datetime as dt
 import sys
 
-from sqlalchemy import select
+from sqlalchemy import Connection, select, text
+from sqlalchemy.orm import Session
 
-from .database import Base, SessionLocal, engine
+from .database import Base, engine
 from .models import Movie, Review, User
-from .posters import poster_url
 from .security import hash_password
 
 D = dt.date
@@ -71,8 +71,8 @@ MOVIES = [
 ]
 
 
-def fill() -> None:
-    with SessionLocal() as db:
+def fill(conn: Connection) -> None:
+    with Session(conn, join_transaction_mode="create_savepoint") as db:
         if db.scalar(select(User.id).limit(1)):
             return
         alina = User(name="Алина Ким", email="alina@example.com", password_hash=hash_password("alina12345"),
@@ -87,7 +87,7 @@ def fill() -> None:
             title, subtitle, category, status, date, amount, description = row
             edited = dt.datetime.combine(date or D(2027, 1, 11), dt.time(9))
             db.add(Movie(user_id=alina.id, title=title, subtitle=subtitle, category=category, status=status, date=date,
-                         amount=amount, description=description, image_url=poster_url(number, title, category),
+                         amount=amount, description=description, image_url=f"/uploads/seed/movie-{number:02}.svg",
                          updated_at=edited))
             db.flush()
 
@@ -107,12 +107,14 @@ def fill() -> None:
 
 
 def prepare_database(reset: bool = False) -> None:
-    if reset:
-        Base.metadata.drop_all(engine)
-    Base.metadata.create_all(engine)
-    for number, row in enumerate(MOVIES, 1):  # вернёт обложки, если папку uploads удалили
-        poster_url(number, row[0], row[2])
-    fill()
+    with engine.begin() as conn:
+        if engine.dialect.name == "postgresql":
+            # На хостинге могут одновременно стартовать две копии сервера: вторая подождёт первую.
+            conn.execute(text("SELECT pg_advisory_xact_lock(20270112)"))
+        if reset:
+            Base.metadata.drop_all(conn)
+        Base.metadata.create_all(conn)
+        fill(conn)
 
 
 if __name__ == "__main__":
